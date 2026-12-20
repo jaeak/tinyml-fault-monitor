@@ -1,1 +1,1 @@
-# tinyml-fault-monitor
+# TinyML Fault Monitor
