@@ -37,7 +37,7 @@ Targets for detection rate, false alarms, delay and on-chip performance are in [
 ## Roadmap
 
 - [x] Phase 0: Requirements and repo setup
-- [ ] Phase 1: STM32 bring-up (blink, UART)
+- [x] Phase 1: STM32 bring-up (blink, UART)
 - [ ] Phase 2: Read the MPU6050 at a steady 1 kHz
 - [ ] Phase 3: Collect a labelled dataset over several days
 - [ ] Phase 4: FFT analysis and threshold baseline
