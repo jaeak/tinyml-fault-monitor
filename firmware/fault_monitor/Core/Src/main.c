@@ -21,6 +21,8 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include <stdio.h> // for sprintf (turning numbers into text)
+#include <String.h> // for strlen (meausuring text length)
 
 /* USER CODE END Includes */
 
@@ -40,6 +42,8 @@
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
+I2C_HandleTypeDef hi2c1;
+
 UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN PV */
@@ -50,6 +54,7 @@ UART_HandleTypeDef huart2;
 void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 static void MX_USART2_UART_Init(void);
+static void MX_I2C1_Init(void);
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
@@ -89,7 +94,31 @@ int main(void)
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_USART2_UART_Init();
+  MX_I2C1_Init();
   /* USER CODE BEGIN 2 */
+  uint8_t id = 0;   // id = 0, if read fails it stays 0
+  char msg[32];   // space for text to be printed later
+
+  HAL_I2C_Mem_Read(&hi2c1,  // starts call to HAL function that reads register inside I2C device
+    //  address is &hi2c1 as we are using I2C1
+		  0x68 << 1,  // 0x68 is the MPU6050's device address, slide it to left by 1 bc I2C sends address with one extra bit and HAL wants space left for that
+		  0x75, // register address to read, this is WHO_AM_I
+		  I2C_MEMADD_SIZE_8BIT, // size of the register address
+		  &id, // pass the address of id so function can write result directly in it
+		  1,  // how many bytes to read, 1 register = 1 byte
+		  100); // 100 ms timeout
+
+  uint8_t wake = 0x00;  // variable holding value about to send to sensor
+  HAL_I2C_Mem_Write(&hi2c1, // function that writes to register on IC21
+  0x68 << 1,
+  0x6B, // controls sensor's power statem when bit 6 = 1, the sensor is asleep
+  I2C_MEMADD_SIZE_8BIT,
+  &wake, // where to get the data to send
+  1,
+  100);
+
+  sprintf(msg, "WHO_AM_I = 0x%02X\r\n", id);  // builds text inside char array msg
+  HAL_UART_Transmit(&huart2, (uint8_t*)msg, strlen(msg), 100); // sends bytes out over UART to laptop
 
   /* USER CODE END 2 */
 
@@ -100,10 +129,24 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-	  HAL_GPIO_TogglePin(LD2_GPIO_Port, LD2_Pin);
-	  HAL_Delay(500);
-	  HAL_UART_Transmit(&huart2, (uint8_t*)"hello\r\n", 7, 100);
+	uint8_t raw[6];                      // 6 bytes: XH XL YH YL ZH ZL
+	HAL_I2C_Mem_Read(&hi2c1, 0x68 << 1, 0x3B, I2C_MEMADD_SIZE_8BIT, raw, 6, 100); // ask sensor for ID, store it in id
 
+	int16_t ax = (int16_t)(raw[0] << 8 | raw[1]);   // combine bytes 0 and 1 into x number
+	int16_t ay = (int16_t)(raw[2] << 8 | raw[3]);  // combine bytes 2 and 3 into y number
+	int16_t az = (int16_t)(raw[4] << 8 | raw[5]); // combine bytes 4 and 5 into z number
+
+	// convert to milli-g (1000 mg = 1 g) using whole numbers
+	int x_mg = ax * 1000 / 16384; 
+	int y_mg = ay * 1000 / 16384;
+	int z_mg = az * 1000 / 16384;
+
+	char line[64];
+	sprintf(line, "X=%5d  Y=%5d  Z=%5d mg\r\n", x_mg, y_mg, z_mg);
+	HAL_UART_Transmit(&huart2, (uint8_t*)line, strlen(line), 100);  // send text to laptop
+
+	HAL_GPIO_TogglePin(LD2_GPIO_Port, LD2_Pin);   // flip the LED
+	HAL_Delay(100);                                // ~10 readings per second, reoeats every 100ms
   }
   /* USER CODE END 3 */
 }
@@ -153,6 +196,40 @@ void SystemClock_Config(void)
   {
     Error_Handler();
   }
+}
+
+/**
+  * @brief I2C1 Initialization Function
+  * @param None
+  * @retval None
+  */
+static void MX_I2C1_Init(void)
+{
+
+  /* USER CODE BEGIN I2C1_Init 0 */
+
+  /* USER CODE END I2C1_Init 0 */
+
+  /* USER CODE BEGIN I2C1_Init 1 */
+
+  /* USER CODE END I2C1_Init 1 */
+  hi2c1.Instance = I2C1;
+  hi2c1.Init.ClockSpeed = 100000;
+  hi2c1.Init.DutyCycle = I2C_DUTYCYCLE_2;
+  hi2c1.Init.OwnAddress1 = 0;
+  hi2c1.Init.AddressingMode = I2C_ADDRESSINGMODE_7BIT;
+  hi2c1.Init.DualAddressMode = I2C_DUALADDRESS_DISABLE;
+  hi2c1.Init.OwnAddress2 = 0;
+  hi2c1.Init.GeneralCallMode = I2C_GENERALCALL_DISABLE;
+  hi2c1.Init.NoStretchMode = I2C_NOSTRETCH_DISABLE;
+  if (HAL_I2C_Init(&hi2c1) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN I2C1_Init 2 */
+
+  /* USER CODE END I2C1_Init 2 */
+
 }
 
 /**
