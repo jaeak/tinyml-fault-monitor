@@ -20,4 +20,4 @@ Pin plan for the STM32 Nucleo-F446RE. Peripherals are set up one phase at a time
 
 - [Nucleo-64 user manual (UM1724)](https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf): header pinouts (Arduino and ST morpho tables)
 - [STM32F446RE datasheet](https://www.st.com/resource/en/datasheet/stm32f446re.pdf): pin alternate functions
-- [MPU-6000/MPU-6050 register map](https://invensense.tdk.com/wp-content/uploads/2015/02/MPU-6000-Register-Map1.pdf): register addresses (WHO_AM_I, PWR_MGMT_1, ACCEL_XOUT_H)
+- [MPU-6000/MPU-6050 register map](https://cdn.sparkfun.com/datasheets/Sensors/Accelerometers/RM-MPU-6000A.pdf): register addresses (WHO_AM_I, PWR_MGMT_1, ACCEL_XOUT_H)
